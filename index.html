@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<<htmlhtml lang="en">
+<<headhead>
+    <<metameta charset="UTF-8">
+    <<metameta name="viewport" content="width=device-width, initial-scale=1.0">
+    <<titletitle>SyncMusic - Listen Together</title>
+    <<stylestyle>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #121212; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .player-card { background: #181818; padding: 2rem; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; width: 300px; }
+        h1 { color: #1DB954; margin-bottom: 1rem; }
+        audio { width: 100%; margin-top: 1rem; filter: invert(100%); }
+        .status { margin-top: 1rem; font-size: 0.9rem; color: #b3b3b3; }
+        .btn-group { margin-top: 1rem; }
+        button { background: #1DB954; border: none; padding: 10px 20px; border-radius: 20px; color: white; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #1ed760; transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+    <<divdiv class="player-card">
+        <h1>SyncMusic</h1>
+        <<pp>Listening together in Room 1</p>
+        <<audioaudio id="audio-player" controls>
+            <<sourcesource src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+            Your browser does not support the audio element.
+        </audio>
+        <<divdiv class="status" id="status">Connecting to room...</div>
+    </div>
+
+    <<scriptscript src="/socket.io/socket.io.js"></script>
+    <<scriptscript>
+        const socket = io();
+        const player = document.getElementById('audio-player');
+        const status = document.getElementById('status');
+
+        // Sync from server on load
+        socket.on('sync-state', (state) => {
+            player.currentTime = state.currentTime;
+            if (state.isPlaying) {
+                player.play();
+            }
+            status.innerText = "Synced with room!";
+        });
+
+        // Handle play/pause events from others
+        socket.on('sync-play-pause', (isPlaying) => {
+            if (isPlaying) {
+                player.play();
+            } else {
+                player.pause();
+            }
+        });
+
+        // Handle seek events from others
+        socket.on('sync-seek', (time) => {
+            player.currentTime = time;
+        });
+
+        // Send our events to the server
+        player.onplay = () => {
+            socket.emit('play-pause', true);
+        };
+
+        player.onpause = () => {
+            socket.emit('play-pause', false);
+        };
+
+        player.onseeked = () => {
+            socket.emit('seek', player.currentTime);
+        };
+    </script>
+</body>
+</html>
